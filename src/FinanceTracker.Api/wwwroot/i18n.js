@@ -7,6 +7,7 @@ const messages = {
   password: ["Senha","Password"],
   signIn: ["Entrar","Sign in"],
   fillDemoEmail: ["Preencher e-mail de teste","Fill in demo email"],
+  demoAccount: ["Conta de demonstração","Demo account"],
   noAccount: ["Ainda não tem conta?","Need an account?"],
   hasAccount: ["Já tem conta?","Already have an account?"],
   createAccount: ["Criar conta","Create account"],

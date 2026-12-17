@@ -26,6 +26,7 @@ const resources = {
 };
 const state = {
   user: null,
+  demoEmail: null,
   view: "overview",
   revision: 0,
   pages: {},
@@ -92,12 +93,23 @@ function selectAuthMode(mode) {
 
 function setUser(user) {
   state.user = user;
-  element("account-name").textContent = user.displayName;
+  renderAccountName();
+}
+
+function renderAccountName() {
+  const name = element("account-name");
+  const user = state.user;
+  if (user?.displayName === "Conta de demonstração" && user.email.toLowerCase() === state.demoEmail) {
+    setText(name, "demoAccount");
+  } else {
+    delete name.dataset.i18n;
+    name.textContent = user?.displayName ?? "";
+  }
 }
 
 function endSession(message = "") {
   setSession(null);
-  state.user = null;
+  setUser(null);
   state.viewData.clear();
   state.catalog = null;
   state.editorEntry = null;
@@ -115,7 +127,6 @@ function endSession(message = "") {
   resourceForms.transaction.elements.categoryId.replaceChildren();
   resourceForms.budget.elements.categoryId.replaceChildren();
   confirmationForm.reset();
-  element("account-name").textContent = "";
   element("workspace").hidden = true;
   element("auth").hidden = false;
   element("profile-form").reset();
@@ -437,6 +448,8 @@ submit(element("password-form"), async body => {
 
 request("/api/demo", { anonymous: true }).then(demo => {
   if (!demo?.enabled || !demo.email) return;
+  state.demoEmail = demo.email.toLowerCase();
+  renderAccountName();
   const button = element("use-demo");
   button.hidden = false;
   button.addEventListener("click", () => {
