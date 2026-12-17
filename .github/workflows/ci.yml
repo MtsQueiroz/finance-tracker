@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: finance_tracker
+          POSTGRES_PASSWORD: ci-postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U finance_tracker -d postgres"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      FINANCE_TRACKER_TEST_POSTGRES: Host=localhost;Port=5432;Database=postgres;Username=finance_tracker;Password=ci-postgres
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: dotnet restore FinanceTracker.sln
+      - run: dotnet build FinanceTracker.sln --configuration Release --no-restore
+      - run: dotnet test FinanceTracker.sln --configuration Release --no-build
+      - run: node --test tests/browser/api.test.mjs
+
+  compose-smoke:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-postgres
+      DEMO_ENABLED: "true"
+      DEMO_PASSWORD: ci-demo-local-password
+    steps:
+      - uses: actions/checkout@v6
+      - name: Start with disposable credentials
+        run: |
+          export JWT_SIGNING_KEY="$(openssl rand -base64 32)"
+          printf 'JWT_SIGNING_KEY=%s\n' "$JWT_SIGNING_KEY" >> "$GITHUB_ENV"
+          docker compose config --quiet
+          docker compose up --build --detach
+      - name: Check browser, OpenAPI, demo login and database-backed report
+        run: |
+          base_url=http://127.0.0.1:8080
+          curl -fsS --retry 20 --retry-all-errors --retry-max-time 60 "$base_url/health/ready"
+          curl -fsS "$base_url/" | grep -F '<title>Finance Tracker</title>'
+          curl -fsS "$base_url/swagger/v1/swagger.json" | jq -e '.paths["/api/transactions"]'
+          payload=$(jq -nc --arg password "$DEMO_PASSWORD" '{email:"demo@financetracker.example", $password}')
+          token=$(curl -fsS "$base_url/api/auth/login" -H 'Content-Type: application/json' -d "$payload" | jq -er '.accessToken')
+          from=$(date -u +%Y-%m-01)
+          to=$(date -u +%F)
+          curl -fsS "$base_url/api/reports/summary?from=$from&to=$to" -H "Authorization: Bearer $token" |
+            jq -e '.income > 0 and .expense > 0'
+      - name: Print container logs after failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Remove disposable containers and volume
+        if: always()
+        run: docker compose down --volumes

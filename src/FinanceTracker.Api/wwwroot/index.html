@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="Acompanhe receitas, despesas e orçamentos com o Finance Tracker.">
+  <title>Finance Tracker</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main id="auth" class="auth-layout">
+    <section class="auth-card" aria-labelledby="auth-form-title">
+      <div class="auth-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">FT</span> Finance Tracker</div>
+        <select class="language-select" data-language aria-label="Idioma" data-i18n-aria="language">
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="en-US" lang="en-US">English</option>
+        </select>
+      </div>
+      <h1 id="auth-form-title" data-i18n="signInTitle">Entre na sua conta</h1>
+      <p id="auth-notice" class="notice" role="status" hidden></p>
+      <p id="auth-error" class="notice error" role="alert" hidden></p>
+      <form id="login-form" class="form-stack" aria-labelledby="auth-form-title">
+        <label><span data-i18n="email">E-mail</span> <input name="email" type="email" maxlength="254" autocomplete="username" required></label>
+        <label><span data-i18n="password">Senha</span> <input name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+        <button class="primary" type="submit" data-i18n="signIn">Entrar</button>
+        <button id="use-demo" class="subtle" type="button" hidden data-i18n="fillDemoEmail">Preencher e-mail de teste</button>
+      </form>
+      <p class="auth-switch" data-auth-switch><span data-i18n="noAccount">Ainda não tem conta?</span> <button type="button" data-auth-mode="register" data-i18n="createAccount">Criar conta</button></p>
+      <p class="auth-switch" data-auth-switch hidden><span data-i18n="hasAccount">Já tem conta?</span> <button type="button" data-auth-mode="login" data-i18n="signIn">Entrar</button></p>
+      <form id="register-form" class="form-stack" aria-labelledby="auth-form-title" hidden>
+        <label><span data-i18n="name">Nome</span> <input name="displayName" maxlength="80" autocomplete="name" required></label>
+        <label><span data-i18n="email">E-mail</span> <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+        <label><span data-i18n="password">Senha</span>
+          <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+          <small data-i18n="minimumPassword">Mínimo de 12 caracteres.</small>
+        </label>
+        <button class="primary" type="submit" data-i18n="createAccount">Criar conta</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">FT</span> Finance Tracker</div>
+      <nav aria-label="Seções da aplicação" data-i18n-aria="navigation">
+        <button type="button" data-view="overview" aria-current="page" data-i18n="overview">Visão geral</button>
+        <button type="button" data-view="transactions" data-i18n="transactions">Lançamentos</button>
+        <button type="button" data-view="categories" data-i18n="categories">Categorias</button>
+        <button type="button" data-view="budgets" data-i18n="budgets">Orçamentos</button>
+        <button type="button" data-view="account" data-i18n="account">Minha conta</button>
+      </nav>
+      <div class="sidebar-footer">
+        <select class="language-select" data-language aria-label="Idioma" data-i18n-aria="language">
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="en-US" lang="en-US">English</option>
+        </select>
+        <button id="logout" type="button" class="subtle" data-i18n="signOut">Sair</button>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <h1 id="view-title" tabindex="-1" data-i18n="overview">Visão geral</h1>
+        <p id="account-name" class="account-name"></p>
+      </header>
+      <p id="workspace-notice" class="notice" role="status" hidden></p>
+      <p id="workspace-error" class="notice error" role="alert" hidden></p>
+      <p id="loading" class="muted" role="status" hidden>Carregando dados…</p>
+
+      <section id="overview-view" class="view" aria-labelledby="view-title">
+        <form id="report-filters" class="toolbar report-range">
+          <label><span data-i18n="startDate">Data inicial</span> <input name="from" type="date" min="1900-01-01" max="2100-12-31" required></label>
+          <label><span data-i18n="endDate">Data final</span> <input name="to" type="date" min="1900-01-01" max="2100-12-31" required></label>
+          <button type="submit" data-i18n="applyPeriod">Aplicar período</button>
+        </form>
+        <section class="panel balance-panel" aria-labelledby="balance-title">
+          <div class="balance-main">
+            <h2 id="balance-title" data-i18n="periodBalance">Saldo do período</h2>
+            <p id="summary-balance" class="balance-value">–</p>
+            <p id="summary-period" class="muted"></p>
+          </div>
+          <dl class="balance-totals">
+            <div><dt><span class="series-mark income" aria-hidden="true"></span><span data-i18n="totalIncome">Receitas</span></dt><dd id="summary-income">–</dd></div>
+            <div><dt><span class="series-mark expense" aria-hidden="true"></span><span data-i18n="totalExpenses">Despesas</span></dt><dd id="summary-expense">–</dd></div>
+          </dl>
+        </section>
+        <div class="overview-grid">
+          <section class="panel content-panel" aria-labelledby="cash-flow-title">
+            <div class="cash-flow-header">
+              <h2 id="cash-flow-title" data-i18n="cashFlow">Receitas e despesas</h2>
+              <ul id="cash-flow-legend" class="cash-flow-legend" aria-label="Legenda" data-i18n-aria="legend" hidden>
+                <li><span class="series-mark income" aria-hidden="true"></span><span data-i18n="totalIncome">Receitas</span></li>
+                <li><span class="series-mark expense" aria-hidden="true"></span><span data-i18n="totalExpenses">Despesas</span></li>
+              </ul>
+            </div>
+            <p id="cash-flow-empty" class="cash-flow-empty muted" hidden data-i18n="emptyChart">Sem lançamentos no período.</p>
+            <div id="cash-flow-content" hidden>
+              <div class="cash-flow-scroll" tabindex="0" role="region" aria-label="Gráfico de receitas e despesas ao longo do período" data-i18n-aria="chartRegion">
+                <div class="cash-flow-frame">
+                  <div id="cash-flow-axis" class="cash-flow-axis" aria-hidden="true"></div>
+                  <div id="cash-flow-plot" class="cash-flow-plot" role="group" aria-label="Intervalos do período" data-i18n-aria="chartIntervals"></div>
+                </div>
+              </div>
+              <p id="cash-flow-detail" class="cash-flow-detail" role="status"></p>
+            </div>
+          </section>
+          <section class="panel content-panel" aria-labelledby="category-totals-title">
+            <h2 id="category-totals-title" data-i18n="categoryTotals">Totais por categoria</h2>
+            <ul id="report-categories" class="breakdown"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section id="transactions-view" class="view" aria-labelledby="view-title" hidden>
+        <form id="transaction-filters" class="toolbar panel">
+          <label><span data-i18n="from">De</span> <input name="from" type="date" min="1900-01-01" max="2100-12-31"></label>
+          <label><span data-i18n="to">Até</span> <input name="to" type="date" min="1900-01-01" max="2100-12-31"></label>
+          <label><span id="transaction-filter-kind" data-i18n="type">Tipo</span>
+            <select name="kind" aria-labelledby="transaction-filter-kind"><option value="" data-i18n="allTypes">Todos</option><option value="Income" data-i18n="income">Receita</option><option value="Expense" data-i18n="expense">Despesa</option></select>
+          </label>
+          <label><span id="transaction-filter-category" data-i18n="category">Categoria</span>
+            <select name="categoryId" aria-labelledby="transaction-filter-category"><option value="" data-i18n="allCategories">Todas</option></select>
+          </label>
+          <button type="submit" data-i18n="filter">Filtrar</button>
+        </form>
+        <section class="panel">
+          <div class="section-header">
+            <h2 data-i18n="transactions">Lançamentos</h2><button type="button" class="primary" data-create="transaction" data-i18n="newTransaction">Novo lançamento</button>
+          </div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela de lançamentos" data-i18n-aria="transactionTable">
+            <table>
+              <thead><tr><th data-i18n="date">Data</th><th data-i18n="descriptionAndCategory">Descrição e categoria</th><th data-i18n="type">Tipo</th><th class="number" data-i18n="amount">Valor</th><th data-i18n="actions">Ações</th></tr></thead>
+              <tbody id="transaction-rows"></tbody>
+            </table>
+          </div>
+          <div id="transactions-pagination" class="pagination" aria-label="Paginação de lançamentos" data-i18n-aria="transactionPages"></div>
+        </section>
+      </section>
+
+      <section id="categories-view" class="view" aria-labelledby="view-title" hidden>
+        <form id="category-filters" class="toolbar panel">
+          <label><span id="category-filter-kind" data-i18n="type">Tipo</span>
+            <select name="kind" aria-labelledby="category-filter-kind"><option value="" data-i18n="allTypes">Todos</option><option value="Income" data-i18n="income">Receita</option><option value="Expense" data-i18n="expense">Despesa</option></select>
+          </label>
+          <button type="submit" data-i18n="filter">Filtrar</button>
+        </form>
+        <section class="panel">
+          <div class="section-header">
+            <h2 data-i18n="categories">Categorias</h2><button type="button" class="primary" data-create="category" data-i18n="newCategory">Nova categoria</button>
+          </div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela de categorias" data-i18n-aria="categoryTable">
+            <table>
+              <thead><tr><th data-i18n="name">Nome</th><th data-i18n="type">Tipo</th><th data-i18n="actions">Ações</th></tr></thead>
+              <tbody id="category-rows"></tbody>
+            </table>
+          </div>
+          <div id="categories-pagination" class="pagination" aria-label="Paginação de categorias" data-i18n-aria="categoryPages"></div>
+        </section>
+      </section>
+
+      <section id="budgets-view" class="view" aria-labelledby="view-title" hidden>
+        <form id="budget-filters" class="toolbar panel">
+          <label><span data-i18n="month">Mês</span> <input name="month" type="month" min="1900-01" max="2100-12" required></label>
+          <button type="submit" data-i18n="showMonth">Ver mês</button>
+        </form>
+        <section class="panel">
+          <div class="section-header">
+            <h2 data-i18n="monthlyBudgets">Orçamentos mensais</h2><button type="button" class="primary" data-create="budget" data-i18n="newBudget">Novo orçamento</button>
+          </div>
+          <ul id="budget-rows" class="budget-list"></ul>
+          <div id="budgets-pagination" class="pagination" aria-label="Paginação de orçamentos" data-i18n-aria="budgetPages"></div>
+        </section>
+      </section>
+
+      <section id="account-view" class="view settings" aria-labelledby="view-title" hidden>
+        <form id="profile-form" class="panel content-panel form-stack">
+          <h2 data-i18n="profile">Perfil</h2>
+          <label><span data-i18n="name">Nome</span> <input name="displayName" maxlength="80" autocomplete="name" required></label>
+          <label><span data-i18n="email">E-mail</span> <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+          <label><span data-i18n="currentPassword">Senha atual</span> <input name="currentPassword" type="password" maxlength="128" autocomplete="current-password" required></label>
+          <button class="primary" type="submit" data-i18n="saveProfile">Salvar perfil</button>
+        </form>
+        <form id="password-form" class="panel content-panel form-stack">
+          <h2 data-i18n="changePassword">Alterar senha</h2>
+          <label><span data-i18n="currentPassword">Senha atual</span> <input name="currentPassword" type="password" maxlength="128" autocomplete="current-password" required></label>
+          <label><span data-i18n="newPassword">Nova senha</span>
+            <input name="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+            <small data-i18n="minimumPassword">Mínimo de 12 caracteres.</small>
+          </label>
+          <button type="submit" data-i18n="changePassword">Alterar senha</button>
+        </form>
+        <section class="panel content-panel danger-section">
+          <h2 data-i18n="deleteAccount">Excluir conta</h2>
+          <p data-i18n="deleteAccountWarning">Esta ação apaga seu perfil, lançamentos, categorias e orçamentos.</p>
+          <button id="delete-account" class="danger" type="button" data-i18n="deleteMyAccount">Excluir minha conta</button>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <div class="dialog-header"><h2 id="editor-title"></h2><button type="button" data-close="editor" aria-label="Fechar" data-i18n-aria="close">×</button></div>
+    <p id="editor-error" class="notice error" role="alert" hidden></p>
+    <form id="category-editor" class="form-stack" hidden>
+      <label><span data-i18n="name">Nome</span> <input name="name" maxlength="64" required></label>
+      <label><span id="category-editor-kind" data-i18n="type">Tipo</span>
+        <select name="kind" aria-labelledby="category-editor-kind" required><option value="Expense" data-i18n="expense">Despesa</option><option value="Income" data-i18n="income">Receita</option></select>
+      </label>
+      <button class="primary" type="submit" data-i18n="saveCategory">Salvar categoria</button>
+    </form>
+    <form id="transaction-editor" class="form-stack" hidden>
+      <label><span id="transaction-editor-kind" data-i18n="type">Tipo</span>
+        <select name="kind" aria-labelledby="transaction-editor-kind" required><option value="Expense" data-i18n="expense">Despesa</option><option value="Income" data-i18n="income">Receita</option></select>
+      </label>
+      <label><span id="transaction-editor-category" data-i18n="category">Categoria</span>
+        <select name="categoryId" aria-labelledby="transaction-editor-category" required></select>
+      </label>
+      <div class="form-row">
+        <label><span data-i18n="date">Data</span> <input type="date" name="date" min="1900-01-01" max="2100-12-31" required></label>
+        <label><span data-i18n="amountInReais">Valor (R$)</span> <input type="number" name="amount" min="0.01" max="999999999.99" step="0.01" inputmode="decimal" required></label>
+      </div>
+      <label><span data-i18n="description">Descrição</span> <input name="description" maxlength="200"></label>
+      <button class="primary" type="submit" data-i18n="saveTransaction">Salvar lançamento</button>
+    </form>
+    <form id="budget-editor" class="form-stack" hidden>
+      <label><span id="budget-editor-category" data-i18n="expenseCategory">Categoria de despesa</span>
+        <select name="categoryId" aria-labelledby="budget-editor-category" required></select>
+      </label>
+      <div class="form-row">
+        <label><span data-i18n="month">Mês</span> <input type="month" name="month" min="1900-01" max="2100-12" required></label>
+        <label><span data-i18n="limitInReais">Limite (R$)</span> <input type="number" name="limit" min="0.01" max="999999999.99" step="0.01" inputmode="decimal" required></label>
+      </div>
+      <button class="primary" type="submit" data-i18n="saveBudget">Salvar orçamento</button>
+    </form>
+  </dialog>
+
+  <dialog id="confirmation" aria-labelledby="confirmation-title">
+    <div class="dialog-header"><h2 id="confirmation-title" data-i18n="confirmDeletion">Confirmar exclusão</h2><button type="button" data-close="confirmation" aria-label="Fechar" data-i18n-aria="close">×</button></div>
+    <p id="confirmation-text"></p>
+    <p id="confirmation-error" class="notice error" role="alert" hidden></p>
+    <form id="confirmation-form" class="form-stack">
+      <label id="confirm-password"><span data-i18n="currentPassword">Senha atual</span> <input name="currentPassword" type="password" maxlength="128" autocomplete="current-password"></label>
+      <div class="dialog-actions">
+        <button type="button" data-close="confirmation" data-i18n="cancel">Cancelar</button>
+        <button class="danger" type="submit" data-i18n="delete">Excluir</button>
+      </div>
+    </form>
+  </dialog>
+  <noscript>Ative o JavaScript para usar o Finance Tracker. A API HTTP pode ser usada diretamente.</noscript>
+</body>
+</html>

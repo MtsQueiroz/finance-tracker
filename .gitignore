@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+.env
+.env.*
+!.env.example
+TestResults/
+artifacts/
+*.user
+*.trx
+/PROGRESS.md
+/verification.log
+/.finance-verification/
+/*.zip

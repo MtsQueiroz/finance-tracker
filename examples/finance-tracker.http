@@ -1,0 +1,97 @@
+@baseUrl = http://localhost:8080
+@email = finance-example@example.test
+@password = example-only-passphrase
+@token = {{login.response.body.$.accessToken}}
+@expenseCategory = {{createExpenseCategory.response.body.$.id}}
+@transaction = {{createExpense.response.body.$.id}}
+@budget = {{createBudget.response.body.$.id}}
+
+### Register a fictional account once
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "displayName": "Example User",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Sign in
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Read the authenticated profile
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{token}}
+
+### Create an expense category
+# @name createExpenseCategory
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Groceries",
+  "kind": "Expense"
+}
+
+### Record an expense
+# @name createExpense
+POST {{baseUrl}}/api/transactions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{expenseCategory}}",
+  "kind": "Expense",
+  "date": "2026-12-07",
+  "amount": 84.90,
+  "description": "Weekly groceries"
+}
+
+### Filter and paginate expenses
+GET {{baseUrl}}/api/transactions?from=2026-12-01&to=2026-12-31&kind=Expense&categoryId={{expenseCategory}}&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Set a budget for December
+# @name createBudget
+POST {{baseUrl}}/api/budgets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{expenseCategory}}",
+  "month": "2026-12-01",
+  "limit": 600.00
+}
+
+### Review budget progress
+GET {{baseUrl}}/api/budgets/{{budget}}
+Authorization: Bearer {{token}}
+
+### Get the December financial summary
+GET {{baseUrl}}/api/reports/summary?from=2026-12-01&to=2026-12-31
+Authorization: Bearer {{token}}
+
+### Update an expense
+PUT {{baseUrl}}/api/transactions/{{transaction}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{expenseCategory}}",
+  "kind": "Expense",
+  "date": "2026-12-07",
+  "amount": 89.90,
+  "description": "Weekly groceries and delivery"
+}
+
+### Remove an expense
+DELETE {{baseUrl}}/api/transactions/{{transaction}}
+Authorization: Bearer {{token}}
