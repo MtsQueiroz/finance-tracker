@@ -297,8 +297,18 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
 
         var date = DateOnly.FromDateTime(guest.User.CreatedAt.UtcDateTime);
         var from = new DateOnly(date.Year, date.Month, 1);
-        var summary = await SummaryAsync(first, $"{from:yyyy-MM-dd}", $"{from.AddMonths(1).AddDays(-1):yyyy-MM-dd}");
-        Assert.True(summary.Income > 0 && summary.Expense > 0);
+        foreach (var month in new[] { from.AddMonths(-1), from })
+        {
+            var lastDay = month.AddMonths(1).AddDays(-1);
+            var summary = await SummaryAsync(first, $"{month:yyyy-MM-dd}", $"{lastDay:yyyy-MM-dd}");
+            Assert.Equal(month, summary.CashFlow.First().From);
+            Assert.Equal(lastDay, summary.CashFlow.Last().To);
+            Assert.All(summary.CashFlow, point => Assert.True(point.Expense > 0));
+            Assert.True(summary.CashFlow.Count(point => point.Income > 0) >= 3);
+            Assert.Equal(summary.Income, summary.CashFlow.Sum(point => point.Income));
+            Assert.Equal(summary.Expense, summary.CashFlow.Sum(point => point.Expense));
+        }
+
         var budgets = await ReadAsync<PageResult<BudgetResponse>>(
             await first.GetAsync($"/api/budgets?month={from:yyyy-MM-dd}"), HttpStatusCode.OK);
         Assert.Contains(budgets.Items, budget => budget.Spent > budget.Limit);

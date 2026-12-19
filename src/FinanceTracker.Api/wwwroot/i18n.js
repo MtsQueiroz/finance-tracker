@@ -203,7 +203,8 @@ function createFormatters(language) {
     number: new Intl.NumberFormat(language, { maximumFractionDigits: 2 }),
     date: date({ day: "2-digit", month: "2-digit", year: "numeric" }),
     day: date({ day: "2-digit", month: "2-digit" }),
-    month: date({ month: "2-digit", year: "2-digit" }),
+    month: date({ month: "short", year: "numeric" }),
+    monthName: date({ month: "short" }),
     range: date({ dateStyle: "long" })
   };
 }
@@ -227,6 +228,32 @@ export function formatNumber(value) {
 
 export function formatDate(value, style) {
   return formatters[locale][style].format(utcDate(value));
+}
+
+export function formatChartInterval(from, to, { language = locale, compact = false } = {}) {
+  const dates = formatters[language];
+  const start = utcDate(from);
+  const end = utcDate(to);
+  if (from === to) return dates.day.format(start);
+
+  const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+  const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0));
+  if (start.getUTCDate() === 1 && end.getUTCDate() === lastDay.getUTCDate()) {
+    const first = dates.month.format(start);
+    return sameMonth ? first : first + "–" + dates.month.format(end);
+  }
+
+  if (!sameMonth) {
+    const label = start.getUTCFullYear() === end.getUTCFullYear() ? dates.day : dates.date;
+    return label.format(start) + "–" + label.format(end);
+  }
+
+  if (language === englishLocale) {
+    const days = start.getUTCDate() + "–" + end.getUTCDate();
+    return dates.monthName.format(start) + (compact ? "\n" : " ") + days;
+  }
+  if (compact) return from.slice(-2) + "–" + to.slice(-2) + "\n" + dates.monthName.format(start);
+  return from.slice(-2) + "–" + dates.day.format(end);
 }
 
 export function formatDateRange(from, to) {

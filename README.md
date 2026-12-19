@@ -47,7 +47,7 @@ Compose binds both services to loopback. The API waits for PostgreSQL to become 
 
 ### Try the demo
 
-Choose **Experimentar demonstração** (**Try the demo**) on the sign-in screen. Each click starts a separate guest session with sample transactions, categories and budgets for this month and the previous one. You can edit these records without affecting other visitors. Use fictional data only.
+Choose **Experimentar demonstração** (**Try the demo**) on the sign-in screen. Each click starts a separate guest session with transactions, categories and budgets for two full sample months. The current month includes fictional entries through the last day, even if that date is still ahead. You can edit these records without affecting other visitors. Use fictional data only.
 
 **Exit demo** deletes the guest account and its records. Reloading or closing the tab discards the browser's token. Abandoned sessions expire with the token (30 minutes by default) and are cleaned up when the next demo starts. Guest sessions work in production with the normal database migrations, without a shared password.
 
@@ -149,7 +149,7 @@ On Windows, run `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .
 ```sh
 dotnet test tests/FinanceTracker.Tests
 dotnet test tests/FinanceTracker.IntegrationTests --filter FullyQualifiedName~ApiContractTests
-node --test tests/browser/api.test.mjs
+node --test tests/browser/*.test.mjs
 ```
 
 The filtered API contract tests exercise the HTTP pipeline and PostgreSQL model without opening a database connection. The JavaScript session regression tests use Node.js 24 and its built-in test runner.

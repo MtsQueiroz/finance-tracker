@@ -1,14 +1,4 @@
-import { formatCurrency, formatDate, formatDateRange, translate } from "./i18n.js";
-
-function utcDate(value) {
-  return new Date(value + "T00:00:00Z");
-}
-
-function intervalLabel(point) {
-  const from = utcDate(point.from);
-  const to = utcDate(point.to);
-  return formatDate(point.from, (to - from) / 86_400_000 >= 20 ? "month" : "day");
-}
+import { formatChartInterval, formatCurrency, formatDateRange, translate } from "./i18n.js";
 
 function scaleTop(peak) {
   const magnitude = 10 ** Math.floor(Math.log10(peak));
@@ -61,7 +51,18 @@ export function renderCashFlow(points = [], showEmpty = true, preserveSelection 
     bars.setAttribute("aria-hidden", "true");
     bars.append(chartBar(point.income, max, "income"), chartBar(point.expense, max, "expense"));
     date.className = "cash-flow-date";
-    date.textContent = intervalLabel(point);
+    const labelText = formatChartInterval(point.from, point.to);
+    const compactText = formatChartInterval(point.from, point.to, { compact: true });
+    if (labelText === compactText) {
+      date.textContent = labelText;
+    } else {
+      const full = document.createElement("span");
+      const compact = document.createElement("span");
+      full.textContent = labelText;
+      compact.textContent = compactText;
+      compact.className = "compact-date";
+      date.append(full, compact);
+    }
     date.setAttribute("aria-hidden", "true");
     control.append(bars, date);
 

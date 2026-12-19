@@ -134,7 +134,7 @@ small, .muted { color: var(--muted); font-size: .85rem; font-weight: 400; }
 .cash-flow-scroll { margin-top: 1rem; padding: .4rem 0 .2rem; overflow-x: auto; }
 .cash-flow-frame { display: flex; width: max-content; min-width: 100%; gap: .5rem; }
 .cash-flow-axis { display: flex; flex: 0 0 3.85rem; flex-direction: column; align-items: end; justify-content: space-between; height: var(--cash-flow-height); font-size: .7rem; white-space: nowrap; color: var(--muted); line-height: 1; }
-.cash-flow-plot { position: relative; display: grid; flex: 1; grid-auto-flow: column; grid-auto-columns: minmax(2.75rem, 1fr); }
+.cash-flow-plot { position: relative; display: grid; flex: 1; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); }
 .cash-flow-plot::before {
   position: absolute;
   inset: 0 0 auto;
@@ -144,12 +144,13 @@ small, .muted { color: var(--muted); font-size: .85rem; font-weight: 400; }
   background-size: 100% 25%;
   content: "";
 }
-.cash-flow-bucket { position: relative; display: grid; grid-template-rows: var(--cash-flow-height) auto; align-items: end; justify-items: stretch; gap: .2rem; padding: 0 .2rem .25rem; background: transparent; border: 0; border-radius: .25rem; }
+.cash-flow-bucket { min-width: 2.75rem; position: relative; display: grid; grid-template-rows: var(--cash-flow-height) auto; align-items: end; justify-items: stretch; gap: .2rem; padding: 0 .2rem .25rem; background: transparent; border: 0; border-radius: .25rem; }
 .cash-flow-bucket:hover, .cash-flow-bucket[aria-pressed="true"] { background: #2855780c; }
 .cash-flow-bucket:focus-visible { outline-offset: -2px; }
 .cash-flow-bars { display: flex; height: 100%; align-items: end; justify-content: center; gap: 3px; }
 .cash-flow-bar { display: block; width: min(32%, 1.2rem); border-radius: 2px 2px 0 0; }
-.cash-flow-date { font-size: .73rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.cash-flow-date { align-self: center; font-size: .73rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.compact-date { display: none; }
 .cash-flow-detail { margin-top: .75rem; padding-top: .7rem; border-top: 1px solid var(--line); font-size: .83rem; color: var(--muted); }
 .cash-flow-empty { margin-top: 1rem; }
 .section-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 1.2rem; }
@@ -218,8 +219,15 @@ dialog::backdrop { background: #172a3480; }
   .balance-panel { gap: .9rem; }
   .balance-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); border-inline-start: 0; border-top: 1px solid var(--line); padding: .75rem 0 0; }
   .balance-totals div { display: grid; }
-  .cash-flow-axis { flex-basis: 3.3rem; }
+  .cash-flow-axis { flex-basis: 3rem; }
+  .cash-flow-bucket { padding-inline: .15rem; }
+  .cash-flow-date { font-size: .69rem; }
   .section-header { align-items: start; }
   .budget-header { align-items: start; }
   .form-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 440px) {
+  .cash-flow-date > span:first-child { display: none; }
+  .compact-date { display: block; white-space: pre; line-height: 1.25; }
 }

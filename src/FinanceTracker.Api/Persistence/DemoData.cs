@@ -16,17 +16,43 @@ internal static class DemoData
         var transport = NewCategory(user.Id, "Transporte", TransactionKind.Expense);
         var leisure = NewCategory(user.Id, "Lazer", TransactionKind.Expense);
         database.Categories.AddRange(salary, freelance, housing, groceries, transport, leisure);
+
+        var lastDay = month.AddMonths(1).AddDays(-1);
         database.Transactions.AddRange(
-            Entry(salary, month, 4450m, "Salário mensal"),
-            Entry(freelance, today, 450m, "Projeto freelance"),
+            Entry(salary, month, 2870m, "Pagamento mensal"),
             Entry(housing, month, 1450m, "Aluguel"),
-            Entry(groceries, month, 235.80m, "Supermercado"),
-            Entry(groceries, today, 119.35m, "Feira"),
-            Entry(transport, today, 180m, "Recarga de transporte"),
-            Entry(leisure, today, 170m, "Cinema e jantar"),
-            Entry(salary, previousMonth, 4450m, "Salário mensal"),
+            Entry(groceries, month.AddDays(2), 235.80m, "Supermercado"),
+            Entry(transport, month.AddDays(4), 120m, "Recarga de transporte"),
+            Entry(leisure, month.AddDays(6), 54m, "Cinema"),
+            Entry(housing, month.AddDays(7), 109.90m, "Internet"),
+            Entry(freelance, month.AddDays(9), 450m, "Sinal do projeto"),
+            Entry(groceries, month.AddDays(11), 119.35m, "Feira"),
+            Entry(leisure, month.AddDays(13), 86m, "Jantar com amigos"),
+            Entry(transport, month.AddDays(15), 38.50m, "Corrida por aplicativo"),
+            Entry(housing, month.AddDays(17), 183.42m, "Conta de luz"),
+            Entry(salary, month.AddDays(19), 1580m, "Adiantamento salarial"),
+            Entry(groceries, month.AddDays(20), 196.40m, "Compras da semana"),
+            Entry(transport, month.AddDays(22), 90m, "Recarga de transporte"),
+            Entry(freelance, month.AddDays(24), 675m, "Entrega do projeto"),
+            Entry(leisure, month.AddDays(26), 95m, "Show"),
+            Entry(groceries, lastDay, 72.60m, "Hortifruti"));
+
+        database.Transactions.AddRange(
+            Entry(salary, previousMonth, 2870m, "Pagamento mensal"),
             Entry(housing, previousMonth, 1450m, "Aluguel"),
-            Entry(groceries, previousMonth.AddDays(12), 380.90m, "Supermercado"));
+            Entry(transport, previousMonth.AddDays(1), 110m, "Recarga de transporte"),
+            Entry(groceries, previousMonth.AddDays(4), 254.90m, "Supermercado"),
+            Entry(housing, previousMonth.AddDays(7), 109.90m, "Internet"),
+            Entry(leisure, previousMonth.AddDays(9), 72m, "Teatro"),
+            Entry(groceries, previousMonth.AddDays(12), 126m, "Feira"),
+            Entry(freelance, previousMonth.AddDays(13), 780m, "Manutenção de site"),
+            Entry(housing, previousMonth.AddDays(17), 162.25m, "Conta de luz"),
+            Entry(salary, previousMonth.AddDays(19), 1580m, "Adiantamento salarial"),
+            Entry(transport, previousMonth.AddDays(20), 100m, "Recarga de transporte"),
+            Entry(groceries, previousMonth.AddDays(23), 208.35m, "Compras da semana"),
+            Entry(leisure, previousMonth.AddDays(25), 67.50m, "Pizzaria"),
+            Entry(transport, month.AddDays(-1), 32.90m, "Táxi"));
+
         database.Budgets.AddRange(
             NewBudget(groceries, month, 650m),
             NewBudget(transport, month, 260m),

@@ -38,7 +38,7 @@ jobs:
       - run: dotnet restore FinanceTracker.sln
       - run: dotnet build FinanceTracker.sln --configuration Release --no-restore
       - run: dotnet test FinanceTracker.sln --configuration Release --no-build
-      - run: node --test tests/browser/api.test.mjs
+      - run: node --test tests/browser/*.test.mjs
 
   compose-smoke:
     runs-on: ubuntu-latest
