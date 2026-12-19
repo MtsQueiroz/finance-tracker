@@ -45,8 +45,10 @@ internal static class FinanceAuthentication
         }
 
         var database = context.HttpContext.RequestServices.GetRequiredService<FinanceDbContext>();
+        var now = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
         var currentSession = await database.Users.AsNoTracking()
-            .AnyAsync(user => user.Id == id && user.SecurityStamp == stamp, context.HttpContext.RequestAborted);
+            .AnyAsync(user => user.Id == id && user.SecurityStamp == stamp
+                && (user.DemoExpiresAt == null || user.DemoExpiresAt > now), context.HttpContext.RequestAborted);
         if (!currentSession)
         {
             context.Fail("The account session is no longer valid.");

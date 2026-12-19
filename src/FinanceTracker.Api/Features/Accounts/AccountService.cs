@@ -32,7 +32,8 @@ public sealed class AccountService(
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         var email = NormalizeEmail(request.Email);
-        var user = await database.Users.SingleOrDefaultAsync(account => account.NormalizedEmail == email, cancellationToken);
+        var user = await database.Users.SingleOrDefaultAsync(
+            account => account.NormalizedEmail == email && account.DemoExpiresAt == null, cancellationToken);
         var passwordUser = user ?? unknownAccount.User;
         var verification = passwordHasher.VerifyHashedPassword(passwordUser, passwordUser.PasswordHash, request.Password);
         if (user is null || verification == PasswordVerificationResult.Failed)
@@ -83,7 +84,7 @@ public sealed class AccountService(
     public static string NormalizeEmail(string email) => email.Trim().ToUpperInvariant();
 
     public static UserResponse ToResponse(UserAccount user) =>
-        new(user.Id, user.DisplayName, user.Email, user.CreatedAt);
+        new(user.Id, user.DisplayName, user.Email, user.CreatedAt, user.DemoExpiresAt.HasValue);
 
     private async Task<UserAccount> FindAsync(Guid id, CancellationToken cancellationToken) =>
         await database.Users.SingleOrDefaultAsync(user => user.Id == id, cancellationToken)
@@ -91,6 +92,11 @@ public sealed class AccountService(
 
     private void VerifyCurrentPassword(UserAccount user, string password)
     {
+        if (user.DemoExpiresAt.HasValue)
+        {
+            throw ApiException.DemoAccountRestricted();
+        }
+
         if (passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password) == PasswordVerificationResult.Failed)
         {
             throw ApiException.Invalid("currentPassword", "The current password is incorrect.");

@@ -26,7 +26,10 @@
         <label><span data-i18n="email">E-mail</span> <input name="email" type="email" maxlength="254" autocomplete="username" required></label>
         <label><span data-i18n="password">Senha</span> <input name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
         <button class="primary" type="submit" data-i18n="signIn">Entrar</button>
-        <button id="use-demo" class="subtle" type="button" hidden data-i18n="fillDemoEmail">Preencher e-mail de teste</button>
+      </form>
+      <form id="demo-form">
+        <button id="use-demo" type="submit" aria-describedby="demo-info" data-i18n="tryDemo">Experimentar demonstração</button>
+        <p class="muted" id="demo-info" data-i18n="demoInfo">Sem cadastro. Use dados fictícios nesta sessão temporária.</p>
       </form>
       <p class="auth-switch" data-auth-switch><span data-i18n="noAccount">Ainda não tem conta?</span> <button type="button" data-auth-mode="register" data-i18n="createAccount">Criar conta</button></p>
       <p class="auth-switch" data-auth-switch hidden><span data-i18n="hasAccount">Já tem conta?</span> <button type="button" data-auth-mode="login" data-i18n="signIn">Entrar</button></p>

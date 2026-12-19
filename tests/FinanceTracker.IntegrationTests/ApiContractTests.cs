@@ -63,6 +63,8 @@ public sealed class ApiContractTests
         using var rejected = await client.PostAsJsonAsync("/api/auth/login", invalid);
         await AssertProblemAsync(rejected, HttpStatusCode.TooManyRequests);
         Assert.NotNull(rejected.Headers.RetryAfter);
+        using var demo = await client.PostAsync("/api/demo", null);
+        await AssertProblemAsync(demo, HttpStatusCode.TooManyRequests);
     }
 
     [Theory]

@@ -6,5 +6,5 @@ namespace FinanceTracker.Api.Persistence.Migrations;
 [DbContext(typeof(FinanceDbContext))]
 public sealed class FinanceDbContextModelSnapshot : ModelSnapshot
 {
-    protected override void BuildModel(ModelBuilder modelBuilder) => InitialSchemaModel.Build(modelBuilder);
+    protected override void BuildModel(ModelBuilder modelBuilder) => DemoSessions.BuildSchema(modelBuilder);
 }

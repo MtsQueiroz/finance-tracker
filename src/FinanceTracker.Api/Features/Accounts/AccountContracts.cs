@@ -51,5 +51,5 @@ public sealed class DeleteAccountRequest
     public required string CurrentPassword { get; init; }
 }
 
-public sealed record UserResponse(Guid Id, string DisplayName, string Email, DateTimeOffset CreatedAt);
+public sealed record UserResponse(Guid Id, string DisplayName, string Email, DateTimeOffset CreatedAt, bool IsGuest);
 public sealed record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, UserResponse User);

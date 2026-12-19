@@ -284,6 +284,76 @@ public sealed class ApiTests(ApiFixture fixture) : IClassFixture<ApiFixture>
         Assert.Equal(original.TotalCount, seeded.TotalCount);
     }
 
+    [Fact]
+    public async Task ProductionDemosHaveIndependentDataAndCanBeDiscarded()
+    {
+        await using var app = fixture.BuildFactory("Production");
+        using var first = ApiFixture.CreateClient(app);
+        using var second = ApiFixture.CreateClient(app);
+        var guest = await StartDemoAsync(first);
+        var other = await StartDemoAsync(second);
+        Assert.True(guest.User.IsGuest);
+        Assert.NotEqual(guest.User.Id, other.User.Id);
+
+        var date = DateOnly.FromDateTime(guest.User.CreatedAt.UtcDateTime);
+        var from = new DateOnly(date.Year, date.Month, 1);
+        var summary = await SummaryAsync(first, $"{from:yyyy-MM-dd}", $"{from.AddMonths(1).AddDays(-1):yyyy-MM-dd}");
+        Assert.True(summary.Income > 0 && summary.Expense > 0);
+        var budgets = await ReadAsync<PageResult<BudgetResponse>>(
+            await first.GetAsync($"/api/budgets?month={from:yyyy-MM-dd}"), HttpStatusCode.OK);
+        Assert.Contains(budgets.Items, budget => budget.Spent > budget.Limit);
+
+        var category = await CreateCategoryAsync(first, "Guest edit", TransactionKind.Expense);
+        await AssertStatusAsync(HttpStatusCode.NotFound, second.DeleteAsync($"/api/categories/{category.Id}"));
+        await AssertStatusAsync(HttpStatusCode.NoContent, first.DeleteAsync("/api/demo"));
+        await AssertStatusAsync(HttpStatusCode.Unauthorized, first.GetAsync("/api/users/me"));
+        await AssertStatusAsync(HttpStatusCode.OK, second.GetAsync("/api/users/me"));
+    }
+
+    [Fact]
+    public async Task GuestsCannotSignInWithPasswordsOrChangeCredentials()
+    {
+        using var client = ApiFixture.CreateClient(fixture.Factory);
+        await AssertStatusAsync(HttpStatusCode.Unauthorized, client.DeleteAsync("/api/demo"));
+        var guest = await StartDemoAsync(client);
+        await AssertStatusAsync(HttpStatusCode.Unauthorized, client.PostAsJsonAsync("/api/auth/login",
+            new { email = guest.User.Email, password = Password }));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, client.PutAsJsonAsync("/api/users/me/password",
+            new { currentPassword = Password, newPassword = "new-guest-password" }));
+        await AssertStatusAsync(HttpStatusCode.Forbidden, client.PutAsJsonAsync("/api/users/me",
+            new { currentPassword = Password, displayName = "Test", email = NewEmail() }));
+
+        using var regular = await NewSignedInClientAsync();
+        await AssertStatusAsync(HttpStatusCode.NotFound, regular.DeleteAsync("/api/demo"));
+        await AssertStatusAsync(HttpStatusCode.OK, regular.GetAsync("/api/users/me"));
+    }
+
+    [Fact]
+    public async Task ExpiredDemosLoseAccessAndAreRemovedOnNextVisit()
+    {
+        using var client = ApiFixture.CreateClient(fixture.Factory);
+        var guest = await StartDemoAsync(client);
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var expire = new NpgsqlCommand(
+            """UPDATE users SET "DemoExpiresAt" = NOW() - INTERVAL '1 minute' WHERE "Id" = @id""", connection);
+        expire.Parameters.AddWithValue("id", guest.User.Id);
+        Assert.Equal(1, await expire.ExecuteNonQueryAsync());
+        await AssertStatusAsync(HttpStatusCode.Unauthorized, client.GetAsync("/api/categories"));
+        await StartDemoAsync(client);
+        await using var check = new NpgsqlCommand(
+            """SELECT EXISTS (SELECT 1 FROM users WHERE "Id" = @id)""", connection);
+        check.Parameters.AddWithValue("id", guest.User.Id);
+        Assert.False((bool)(await check.ExecuteScalarAsync())!);
+    }
+
+    private static async Task<LoginResponse> StartDemoAsync(HttpClient client)
+    {
+        var session = await ReadAsync<LoginResponse>(await client.PostAsync("/api/demo", null), HttpStatusCode.OK);
+        SetToken(client, session.AccessToken);
+        return session;
+    }
+
     private async Task<HttpClient> NewSignedInClientAsync()
     {
         var client = ApiFixture.CreateClient(fixture.Factory);

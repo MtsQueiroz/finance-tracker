@@ -9,5 +9,6 @@ public sealed class UserAccount
     public string PasswordHash { get; set; } = string.Empty;
     public Guid SecurityStamp { get; set; } = Guid.NewGuid();
     public DateTimeOffset CreatedAt { get; init; }
+    public DateTimeOffset? DemoExpiresAt { get; init; }
     public uint Version { get; private set; }
 }

@@ -26,6 +26,7 @@ builder.Services.AddScoped<TransactionService>();
 builder.Services.AddScoped<BudgetService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<DemoSeeder>();
+builder.Services.AddScoped<DemoSessionService>();
 builder.Services.AddFinanceAuthentication();
 builder.Services.AddAuthorization();
 builder.Services.AddCredentialRateLimiting(builder.Configuration);

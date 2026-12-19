@@ -33,6 +33,7 @@ public sealed class AuthController(AccountService accounts) : ControllerBase
 [ApiController]
 [Authorize]
 [Route("api/users/me")]
+[ProducesResponseType<ProblemDetails>(403)]
 [ProducesResponseType<ProblemDetails>(401)]
 [ProducesResponseType<ValidationProblemDetails>(400)]
 [ProducesResponseType<ProblemDetails>(409)]

@@ -20,6 +20,7 @@ public sealed class FinanceDbContext(DbContextOptions<FinanceDbContext> options)
         users.Property(user => user.PasswordHash).HasMaxLength(512);
         users.Property(user => user.Version).IsRowVersion();
         users.HasIndex(user => user.NormalizedEmail).IsUnique().HasDatabaseName("ux_users_email");
+        users.HasIndex(user => user.DemoExpiresAt).HasFilter("\"DemoExpiresAt\" IS NOT NULL");
 
         var categories = model.Entity<Category>();
         categories.ToTable("categories", table =>

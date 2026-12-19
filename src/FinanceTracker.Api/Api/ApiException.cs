@@ -20,6 +20,13 @@ internal sealed class ApiException(ProblemDetails problem) : Exception(problem.D
             Detail = $"The requested {resource} was not found."
         });
 
+    public static ApiException DemoAccountRestricted() =>
+        new(new ProblemDetails
+        {
+            Status = StatusCodes.Status403Forbidden,
+            Title = "Account settings are unavailable during a demo."
+        });
+
     public static ApiException InvalidCredentials() =>
         new(new ProblemDetails
         {

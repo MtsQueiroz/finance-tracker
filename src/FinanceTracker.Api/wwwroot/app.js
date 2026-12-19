@@ -8,6 +8,8 @@ import {
 const navigation = [...document.querySelectorAll("[data-view]")];
 const authModes = [...document.querySelectorAll("[data-auth-mode]")];
 const loginForm = element("login-form");
+const demoForm = element("demo-form");
+const authButtons = document.querySelectorAll("#auth button");
 const registerForm = element("register-form");
 const transactionFilters = element("transaction-filters");
 const budgetFilters = element("budget-filters");
@@ -65,9 +67,9 @@ function submit(form, action, errorId) {
     if (submitButton.disabled) return;
 
     const fields = values(form);
-    const isAuthForm = form === loginForm || form === registerForm;
+    const isAuthForm = form.closest("#auth") !== null;
     submitButton.disabled = true;
-    if (isAuthForm) authModes.forEach(button => { button.disabled = true; });
+    if (isAuthForm) authButtons.forEach(button => { button.disabled = true; });
     form.setAttribute("aria-busy", "true");
     showMessage(errorId);
     try {
@@ -76,7 +78,7 @@ function submit(form, action, errorId) {
       if (!(error instanceof SessionChangedError)) showMessage(errorId, error);
     } finally {
       submitButton.disabled = false;
-      if (isAuthForm) authModes.forEach(button => { button.disabled = false; });
+      if (isAuthForm) authButtons.forEach(button => { button.disabled = false; });
       form.removeAttribute("aria-busy");
     }
   });
@@ -84,6 +86,7 @@ function submit(form, action, errorId) {
 
 function selectAuthMode(mode) {
   loginForm.hidden = mode !== "login";
+  demoForm.hidden = loginForm.hidden;
   registerForm.hidden = mode !== "register";
   setText(element("auth-form-title"), mode === "login" ? "signInTitle" : "createAccountTitle");
   authModes.forEach(button => { button.closest("[data-auth-switch]").hidden = button.dataset.authMode === mode; });
@@ -99,7 +102,8 @@ function setUser(user) {
 function renderAccountName() {
   const name = element("account-name");
   const user = state.user;
-  if (user?.displayName === "Conta de demonstração" && user.email.toLowerCase() === state.demoEmail) {
+  const localDemo = user?.displayName === "Conta de demonstração" && user.email.toLowerCase() === state.demoEmail;
+  if (user?.isGuest || localDemo) {
     setText(name, "demoAccount");
   } else {
     delete name.dataset.i18n;
@@ -143,6 +147,8 @@ async function startSession(session) {
   state.catalog = null;
   state.pages = {};
   setUser(session.user);
+  element("workspace").querySelector('[data-view="account"]').hidden = session.user.isGuest;
+  setText(element("logout"), session.user.isGuest ? "exitDemo" : "signOut");
   resetFilters();
   element("auth").hidden = true;
   element("workspace").hidden = false;
@@ -389,13 +395,39 @@ for (const dialog of [editor, confirmation]) {
     if (dialog.querySelector('[aria-busy="true"]')) event.preventDefault();
   });
 }
-element("logout").addEventListener("click", () => endSession());
+element("logout").addEventListener("click", async () => {
+  if (!state.user?.isGuest) return endSession();
+  const logout = element("logout");
+  logout.disabled = true;
+  try {
+    await request("/api/demo", { method: "DELETE" });
+  } catch (error) {
+    // An expired or unreachable session is reclaimed when another demo starts.
+    if (error instanceof SessionChangedError) return;
+  } finally {
+    logout.disabled = false;
+  }
+  endSession();
+});
 element("delete-account").addEventListener("click", () => openConfirmation("account"));
 
 submit(loginForm, async body => {
   const session = await request("/api/auth/login", { method: "POST", body, anonymous: true });
   loginForm.reset();
   await startSession(session);
+}, "auth-error");
+
+submit(demoForm, async () => {
+  const button = element("use-demo");
+  setText(button, "preparingDemo");
+  showMessage("auth-notice");
+  try {
+    const session = await request("/api/demo", { method: "POST", anonymous: true });
+    loginForm.reset();
+    await startSession(session);
+  } finally {
+    setText(button, "tryDemo");
+  }
 }, "auth-error");
 
 submit(registerForm, async body => {
@@ -450,10 +482,4 @@ request("/api/demo", { anonymous: true }).then(demo => {
   if (!demo?.enabled || !demo.email) return;
   state.demoEmail = demo.email.toLowerCase();
   renderAccountName();
-  const button = element("use-demo");
-  button.hidden = false;
-  button.addEventListener("click", () => {
-    loginForm.elements.email.value = demo.email;
-    loginForm.elements.password.focus();
-  });
 }).catch(() => {});

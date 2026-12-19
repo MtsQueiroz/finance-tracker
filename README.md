@@ -45,9 +45,15 @@ Open the browser application and choose **Criar conta** (**Create account** in E
 
 Compose binds both services to loopback. The API waits for PostgreSQL to become healthy and applies EF Core migrations on startup. PostgreSQL uses a named data volume that persists when you stop the stack with `docker compose down`.
 
-### Local demonstration
+### Try the demo
 
-To explore the charts and budgets with sample data, set `DEMO_ENABLED=true` and choose a 12–128 character `DEMO_PASSWORD` in `.env` before starting Compose. Sign in as `demo@financetracker.example` with that password. The first startup with this option enabled seeds the current and previous months, including an over-budget category. If the account already exists, use its existing password and select the months originally seeded.
+Choose **Experimentar demonstração** (**Try the demo**) on the sign-in screen. Each click starts a separate guest session with sample transactions, categories and budgets for this month and the previous one. You can edit these records without affecting other visitors. Use fictional data only.
+
+**Exit demo** deletes the guest account and its records. Reloading or closing the tab discards the browser's token. Abandoned sessions expire with the token (30 minutes by default) and are cleaned up when the next demo starts. Guest sessions work in production with the normal database migrations, without a shared password.
+
+### Optional persistent account for local development
+
+To keep the same sample account across sign-ins in Development, set `DEMO_ENABLED=true` and choose a 12–128 character `DEMO_PASSWORD` in `.env` before starting Compose. Sign in as `demo@financetracker.example` with that password. The first startup with this option enabled seeds the current and previous months, including an over-budget category. If the account already exists, use its existing password and select the months originally seeded.
 
 ## Run the API from source
 
@@ -76,6 +82,8 @@ Set `Authorization: Bearer <accessToken>` on protected requests. In Swagger, cal
 
 | Method | Path | Behavior |
 | --- | --- | --- |
+| POST | `/api/demo` | Start an isolated guest session without a request body. Returns the same payload as login with `user.isGuest` set to `true`. |
+| DELETE | `/api/demo` | Delete the current guest session and its data using its bearer token. |
 | POST | `/api/auth/register` | Create an account with a display name, email, and password. |
 | POST | `/api/auth/login` | Return an access token, its expiration, and the user's profile. |
 | GET, PUT, DELETE | `/api/users/me` | Read, update, or delete the authenticated account. Updates and deletion require `currentPassword`. |
@@ -132,7 +140,7 @@ Transactions store a positive `decimal` amount and an explicit direction. Postgr
 
 ASP.NET Core's versioned password hasher uses a per-password salt and PBKDF2 at 250,000 iterations. JWT access tokens expire after 30 minutes by default. The API validates the account's security stamp on protected requests, so changing the password or deleting the account invalidates old tokens. The browser keeps its token in memory and discards pending requests when the session changes. Credential routes are rate limited per client IP and per API instance.
 
-Swagger and the optional demo are available in Development. In other environments, API requests require HTTPS and connection credentials and the signing key come from external configuration. Configure Kestrel for TLS before exposing the service. A TLS-terminating reverse proxy requires explicit configuration of trusted forwarded headers. See the [ASP.NET Core proxy guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0).
+Swagger and the persistent demo account are available only in Development. Guest sessions cannot change account settings or sign in with a password. In other environments, API requests require HTTPS and connection credentials and the signing key come from external configuration. Configure Kestrel for TLS before exposing the service. A TLS-terminating reverse proxy requires explicit configuration of trusted forwarded headers. See the [ASP.NET Core proxy guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0).
 
 ## Tests and continuous integration
 
